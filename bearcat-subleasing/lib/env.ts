@@ -1,6 +1,7 @@
 import { config } from "dotenv";
 
-config({ path: ".env" });
+// dotenv 18 logs "injected env" to stderr, which Vercel reports as a runtime error on every cold start.
+config({ path: ".env", quiet: true });
 
 const DEFAULT_DEV_SEEDED_USER_ID = "9ecb2d33-5a85-40dd-8791-073afdc87154";
 
