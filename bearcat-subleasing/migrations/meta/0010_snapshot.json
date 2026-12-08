@@ -1,5 +1,5 @@
 {
-  "id": "ea1b8b63-7a35-49e6-b095-78eef81bd0f5",
+  "id": "d2e07456-761d-462f-8cc0-1406a3f43bc2",
   "prevId": "5b519b23-374e-47d6-8e5a-d01724fb2822",
   "version": "7",
   "dialect": "postgresql",
@@ -334,6 +334,12 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
+        },
+        "impersonated_by": {
+          "name": "impersonated_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -437,6 +443,25 @@
           "primaryKey": false,
           "notNull": true,
           "default": "'user'"
+        },
+        "banned": {
+          "name": "banned",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "ban_reason": {
+          "name": "ban_reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ban_expires": {
+          "name": "ban_expires",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": false
         },
         "created_at": {
           "name": "created_at",

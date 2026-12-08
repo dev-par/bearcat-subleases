@@ -61,7 +61,7 @@ Still use Context7 for current Better Auth API docs; the local skills are projec
 
 **Project-specific auth facts:**
 - `requireUser()` and `getCurrentUser()` in `lib/auth-guards.ts` — use for all server-side authorization checks
-- `CurrentUser` type adds `isAdmin: boolean` derived from the `user.role` column (`user` | `admin`). `role` is server-owned (`additionalFields` with `input: false` in `lib/auth.ts`); change it only with `scripts/set-user-role.sql`, never from client input
+- `CurrentUser` type adds `isAdmin: boolean` derived from the `user.role` column (`user` | `admin`). `role` is owned by Better Auth's `admin` plugin (registered in `lib/auth.ts`), which rejects client attempts to set it and adds ban support and `/api/auth/admin/*` endpoints. Grant the first admin with `scripts/set-user-role.sql`; keep `customSyntheticUser` in sync with the plugin's fields (it prevents email enumeration on duplicate sign-up). The plugin runs with its default (full) admin powers, including impersonation and set-password; narrow them with custom access control if needed
 - Sign-up is open to any email; UC-only enforcement is deliberately deferred (see `docs/mvp-plan.md`)
 - Client exports `{ signIn, signUp, signOut, useSession }` from `lib/auth-client.ts`
 

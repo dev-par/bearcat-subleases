@@ -13,8 +13,12 @@ export const user = pgTable("user", {
   preferredContactMethod: preferredContactMethodEnum("preferred_contact_method")
     .default('email')
     .notNull(),
-  // text + CHECK (not a pg enum) so Better Auth's admin plugin can adopt this column later.
+  // role/banned/banReason/banExpires are owned by Better Auth's admin plugin. The CHECK is a
+  // backstop for scripts/set-user-role.sql; widen it when more roles are added.
   role: text("role").default('user').notNull(),
+  banned: boolean("banned").default(false),
+  banReason: text("ban_reason"),
+  banExpires: timestamp("ban_expires"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at")
     .defaultNow()
@@ -37,6 +41,7 @@ export const session = pgTable(
     userId: text("user_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
+    impersonatedBy: text("impersonated_by"),
   },
   (table) => [index("session_userId_idx").on(table.userId)],
 );

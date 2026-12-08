@@ -62,7 +62,9 @@ This document is the working source of truth for product architecture, delivery 
 - Owners can create, edit, and delete their own listings.
 - Admins can delete any listing.
 - All mutation code authorizes through `requireUser()` / `getCurrentUser()` in `lib/auth-guards.ts`. `CurrentUser.isAdmin` is derived from `user.role === 'admin'`.
-- `role` is server-owned: Better Auth's `additionalFields` declares it with `input: false`, so clients cannot set it through sign-up or `updateUser`. Roles are changed only with `scripts/set-user-role.sql`.
+- Roles come from Better Auth's `admin` plugin (decided 2026-12-08, for ban support and a future admin users screen). The plugin rejects client attempts to set `role` on sign-up or `updateUser`, adds `banned`/`banReason`/`banExpires` and `session.impersonatedBy`, and exposes `/api/auth/admin/*` endpoints. The first admin is granted with `scripts/set-user-role.sql`.
+- The plugin runs with its default admin powers (list, ban, set role, and also impersonate, set password, create and delete users). Narrowing them is a code-only change via custom access control, with no migration. Deleting a user who owns listings fails on the `listing.user_id` foreign key.
+- `customSyntheticUser` in `lib/auth.ts` must mirror the plugin's fields; otherwise a duplicate sign-up reveals whether an email is registered.
 
 ### Listing lifecycle
 
@@ -75,9 +77,8 @@ This document is the working source of truth for product architecture, delivery 
 ### User
 
 - Keep `email` as the canonical identity field.
-- Admin role assignment. (Implemented: `role` text column, default `user`, with a CHECK limiting it to
-  `user` or `admin`. Text rather than a pg enum so Better Auth's admin plugin could adopt the column
-  later; ban and further roles are out of scope for now.)
+- Admin role assignment. (Implemented via Better Auth's `admin` plugin: `role` text column, default `user`,
+  with a CHECK limiting it to `user` or `admin`, plus the plugin's ban fields. Further roles are out of scope for now.)
 - Store `@uc.edu` email for contact visibility.
 - Support optional phone or text contact information. (Implemented: nullable `phone` text column +
   `preferred_contact_method` enum [`email`|`phone`] on `user`, default `email`; unverified,
@@ -206,4 +207,4 @@ This document is the working source of truth for product architecture, delivery 
 - 2026-08-05: Added Better Auth email verification (mocked email delivery via console logging); sign-in now blocks unverified users.
 - 2026-08-20: Added preferred contact method (email or phone) to the profile page; resolves the phone UX open question. Phone is a plain, unverified, format-validated field — no Better Auth phone/OTP plugin.
 - 2026-08-21: Flattened listing images from a one-to-many `listing_image` table to single `image_url`/`image_key` columns on `listing`. Reverses the earlier multi-image requirement — single image per listing is now the confirmed MVP direction; image ordering is out of scope.
-- 2026-12-08: Replaced the dev-only `DEV_ADMIN_USER_IDS` admin check with a real `user.role` column (`user`/`admin`, server-owned, set via `scripts/set-user-role.sql`). Deferred UC-only enforcement; see Authentication.
+- 2026-12-08: Replaced the dev-only `DEV_ADMIN_USER_IDS` admin check with Better Auth's `admin` plugin (`user.role` of `user`/`admin`, ban fields, `session.impersonatedBy`); first admin granted via `scripts/set-user-role.sql`. Deferred UC-only enforcement; see Authentication.
