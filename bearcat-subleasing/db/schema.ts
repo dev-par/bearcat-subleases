@@ -110,7 +110,7 @@ export const Listing = pgTable('listing', {
     user_id: text().references(() => user.id).notNull(),
     image_url: varchar({ length: 512 }),
     image_key: varchar({ length: 512 }),
-})
+}, (table) => [index('ci_drift_probe_idx').on(table.user_id)])
 
 
 export const userRelations = relations(user, ({ many }) => ({
