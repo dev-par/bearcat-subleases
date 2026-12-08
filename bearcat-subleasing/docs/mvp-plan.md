@@ -33,9 +33,9 @@ This document is the working source of truth for product architecture, delivery 
 
 - The app is a Next.js 16 App Router project using React 19, Drizzle ORM, Neon Postgres, and AWS S3.
 - Listings and users already exist in the schema; each listing carries a single optional image (`image_url`, `image_key`) as flat columns.
-- Listing create and delete flows exist, but they are not authorization-safe yet.
-- Authentication is intentionally deferred until late in the MVP.
-- The current create flow hardcodes a seeded user ID for local development.
+- Listing create, edit, and delete are authorized server-side through `lib/auth-guards.ts` (owner or admin).
+- Authentication is Better Auth email/password with required email verification (sent through Resend). Sign-up is open to any email; UC-only enforcement is deferred (see Authentication below).
+- Admin status comes from a real `role` column on `user` (`user` or `admin`), not an environment variable.
 
 ## Architecture Decisions
 
@@ -61,7 +61,10 @@ This document is the working source of truth for product architecture, delivery 
 - A listing belongs to exactly one user via `listing.user_id`.
 - Owners can create, edit, and delete their own listings.
 - Admins can delete any listing.
-- Auth is not implemented yet, but all new mutation code should be written behind server-side auth utilities so the real auth provider can be integrated later without rewriting business logic.
+- All mutation code authorizes through `requireUser()` / `getCurrentUser()` in `lib/auth-guards.ts`. `CurrentUser.isAdmin` is derived from `user.role === 'admin'`.
+- Roles come from Better Auth's `admin` plugin (decided 2026-12-08, for ban support and a future admin users screen). The plugin rejects client attempts to set `role` on sign-up or `updateUser`, adds `banned`/`banReason`/`banExpires` and `session.impersonatedBy`, and exposes `/api/auth/admin/*` endpoints. The first admin is granted with `scripts/set-user-role.sql`.
+- The plugin runs with its default admin powers (list, ban, set role, and also impersonate, set password, create and delete users). Narrowing them is a code-only change via custom access control, with no migration. Deleting a user who owns listings fails on the `listing.user_id` foreign key.
+- `customSyntheticUser` in `lib/auth.ts` must mirror the plugin's fields; otherwise a duplicate sign-up reveals whether an email is registered.
 
 ### Listing lifecycle
 
@@ -74,7 +77,8 @@ This document is the working source of truth for product architecture, delivery 
 ### User
 
 - Keep `email` as the canonical identity field.
-- Add support for admin role assignment.
+- Admin role assignment. (Implemented via Better Auth's `admin` plugin: `role` text column, default `user`,
+  with a CHECK limiting it to `user` or `admin`, plus the plugin's ban fields. Further roles are out of scope for now.)
 - Store `@uc.edu` email for contact visibility.
 - Support optional phone or text contact information. (Implemented: nullable `phone` text column +
   `preferred_contact_method` enum [`email`|`phone`] on `user`, default `email`; unverified,
@@ -104,7 +108,7 @@ This document is the working source of truth for product architecture, delivery 
 - Remove scaffold remnants and low-signal placeholder content.
 - Add environment validation for database and S3 configuration.
 - Add shared validation schemas for listing forms and uploads.
-- Add a server-side auth abstraction that can temporarily resolve to the seeded user.
+- Add a server-side auth abstraction (implemented as `lib/auth-guards.ts`).
 
 ### Listings
 
@@ -120,10 +124,14 @@ This document is the working source of truth for product architecture, delivery 
 
 - Implement UC-only authentication late in the MVP.
 - Restrict create, edit, delete, and contact access to verified UC users.
-- Enforce role-aware authorization for owner and admin behaviors.
-- Email verification (Better Auth `requireEmailVerification`) now gates sign-in; this is a
-  prerequisite building block, not the UC-domain-restricted auth described above — email
-  sending is currently mocked to server console logging pending a real provider.
+- Role-aware authorization for owner and admin behaviors is implemented (`user.role`, see above).
+- Email verification (Better Auth `requireEmailVerification`) gates sign-in and email is sent
+  through Resend. This is a prerequisite building block, not the UC-domain-restricted auth
+  described above.
+- UC-only enforcement is deferred (decided 2026-12-08). A production check showed 22 accounts,
+  20 with non-UC emails, and only one real listing owner, so a sign-up wall would block the
+  early demand signal. Revisit before public launch; if enforced, gate posting listings rather
+  than sign-up (valid domains: `uc.edu`, `mail.uc.edu`), with admins exempt.
 
 ## Recommended Implementation Order
 
@@ -199,3 +207,4 @@ This document is the working source of truth for product architecture, delivery 
 - 2026-08-05: Added Better Auth email verification (mocked email delivery via console logging); sign-in now blocks unverified users.
 - 2026-08-20: Added preferred contact method (email or phone) to the profile page; resolves the phone UX open question. Phone is a plain, unverified, format-validated field — no Better Auth phone/OTP plugin.
 - 2026-08-21: Flattened listing images from a one-to-many `listing_image` table to single `image_url`/`image_key` columns on `listing`. Reverses the earlier multi-image requirement — single image per listing is now the confirmed MVP direction; image ordering is out of scope.
+- 2026-12-08: Replaced the dev-only `DEV_ADMIN_USER_IDS` admin check with Better Auth's `admin` plugin (`user.role` of `user`/`admin`, ban fields, `session.impersonatedBy`); first admin granted via `scripts/set-user-role.sql`. Deferred UC-only enforcement; see Authentication.

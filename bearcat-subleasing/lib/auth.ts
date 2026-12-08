@@ -3,16 +3,31 @@ import { after } from "next/server";
 import { db } from "@/db/db";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { admin } from "better-auth/plugins/admin";
 
 import { sendEmail } from "@/lib/email";
+import { DEFAULT_USER_ROLE } from "@/types/user";
 
 export const auth = betterAuth({
     database: drizzleAdapter(db, {
         provider: "pg", // or "mysql", "sqlite"
     }),
+	plugins: [admin({ defaultRole: DEFAULT_USER_ROLE })],
 	emailAndPassword: {
 		enabled: true,
 		requireEmailVerification: true,
+		// With email verification on, a duplicate sign-up returns a fake user. Without the
+		// admin plugin's fields here it would show role: null while real users show "user",
+		// letting anyone tell whether an email is registered.
+		customSyntheticUser: ({ coreFields, additionalFields, id }) => ({
+			...coreFields,
+			role: DEFAULT_USER_ROLE,
+			banned: false,
+			banReason: null,
+			banExpires: null,
+			...additionalFields,
+			id,
+		}),
 		sendResetPassword: async ({ user, url }) => {
 			await sendEmail({
 				to: user.email,

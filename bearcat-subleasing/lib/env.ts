@@ -3,8 +3,6 @@ import { config } from "dotenv";
 // dotenv 18 logs "injected env" to stderr, which Vercel reports as a runtime error on every cold start.
 config({ path: ".env", quiet: true });
 
-const DEFAULT_DEV_SEEDED_USER_ID = "9ecb2d33-5a85-40dd-8791-073afdc87154";
-
 function requireEnv(name: string): string {
 	const value = process.env[name];
 
@@ -13,17 +11,6 @@ function requireEnv(name: string): string {
 	}
 
 	return value;
-}
-
-function parseOptionalCsv(value: string | undefined): string[] {
-	if (!value) {
-		return [];
-	}
-
-	return value
-		.split(",")
-		.map((item) => item.trim())
-		.filter(Boolean);
 }
 
 export const databaseEnv = {
@@ -39,10 +26,4 @@ export const awsEnv = {
 
 export const emailEnv = {
 	RESEND_API_KEY: requireEnv("RESEND_API_KEY"),
-} as const;
-
-export const devEnv = {
-	DEV_SEEDED_USER_ID:
-		process.env.DEV_SEEDED_USER_ID ?? DEFAULT_DEV_SEEDED_USER_ID,
-	DEV_ADMIN_USER_IDS: parseOptionalCsv(process.env.DEV_ADMIN_USER_IDS),
 } as const;
