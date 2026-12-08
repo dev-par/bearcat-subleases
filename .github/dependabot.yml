@@ -24,6 +24,10 @@ updates:
     # yanked version is usually caught before it reaches a PR.
     cooldown:
       default-days: 3
+    ignore:
+      # Type definitions must track the Node version in .nvmrc, not the newest release.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
     groups:
       # Minor and patch bumps arrive as one PR per week; majors stay separate
       # so each breaking change gets its own review.

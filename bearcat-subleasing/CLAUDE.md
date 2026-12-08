@@ -10,6 +10,7 @@ Before any Next.js work, check `node_modules/next/dist/docs/` for local docs. If
 
 ## Tech Stack
 
+- **Node 24 LTS** — one version everywhere: `.nvmrc` (local and CI), `engines` in `package.json`, and the Vercel project setting. Change all of them together, along with `@types/node`.
 - **Next.js 16**, React 19, TypeScript 5 (strict mode)
 - **Drizzle ORM** — schema at `db/schema.ts`, client at `db/db.ts`, config at `drizzle.config.ts`
 - **Neon PostgreSQL** via `@neondatabase/serverless`
