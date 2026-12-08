@@ -1,0 +1,1 @@
+CREATE INDEX "ci_drift_probe_idx" ON "listing" USING btree ("user_id");
