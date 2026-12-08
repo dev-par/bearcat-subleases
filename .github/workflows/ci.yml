@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Lint, typecheck, migration drift
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: bearcat-subleasing
+    env:
+      # lib/env.ts requires every one of these at import time, and drizzle.config.ts
+      # imports it. Nothing here connects to a real service, so placeholders are enough.
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+      AWS_REGION: us-east-1
+      AWS_ACCESS_KEY_ID: ci-placeholder
+      AWS_SECRET_ACCESS_KEY: ci-placeholder
+      AWS_S3_BUCKET: ci-placeholder
+      RESEND_API_KEY: ci-placeholder
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: bearcat-subleasing/pnpm-lock.yaml
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Migration drift
+        run: |
+          pnpm drizzle-kit generate
+          if [ -n "$(git status --porcelain -- migrations)" ]; then
+            echo "::error::db/schema.ts changed without a matching migration. Run 'pnpm drizzle-kit generate' in bearcat-subleasing/ and commit the result."
+            git status --porcelain -- migrations
+            exit 1
+          fi

@@ -23,6 +23,7 @@ Before any Next.js work, check `node_modules/next/dist/docs/` for local docs. If
 ```
 pnpm dev                    # start development server
 pnpm lint                   # ESLint 9 check
+pnpm typecheck              # tsc --noEmit
 pnpm build                  # Next.js production build
 pnpm drizzle-kit generate   # generate migration from schema changes
 pnpm drizzle-kit migrate    # apply pending migrations
@@ -30,6 +31,14 @@ pnpm drizzle-kit studio     # open Drizzle Studio
 ```
 
 After meaningful changes, verify with `pnpm lint` and `pnpm build` unless the task is narrowly scoped or blocked by missing env/config.
+
+## CI and Migrations
+
+`.github/workflows/ci.yml` (GitHub Actions, at the git root) runs on every PR and push to `main`: `pnpm lint`, `pnpm typecheck`, and a migration drift check that runs `pnpm drizzle-kit generate` and fails if it writes any file. Vercel still handles builds and deploys.
+
+- Any change to `db/schema.ts` must ship with its generated migration in the same PR. Commit the `migrations/` output of `pnpm drizzle-kit generate`.
+- Migrations are applied manually (`pnpm drizzle-kit migrate`), not by CI. Make each migration backward-compatible with the previous release (add before you remove; no drops or renames in the same release as the code change), because the old code keeps running until the new deploy finishes.
+- CI uses placeholder env values because `lib/env.ts` requires every variable at import time. If you add a required variable there, add a placeholder to the workflow's `env` block too.
 
 ## Auth Guidance
 
