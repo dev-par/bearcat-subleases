@@ -39,7 +39,7 @@ jobs:
 
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version-file: bearcat-subleasing/.nvmrc
           cache: pnpm
           cache-dependency-path: bearcat-subleasing/pnpm-lock.yaml
 
