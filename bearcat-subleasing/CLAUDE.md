@@ -38,6 +38,7 @@ After meaningful changes, verify with `pnpm lint` and `pnpm build` unless the ta
 
 - Any change to `db/schema.ts` must ship with its generated migration in the same PR. Commit the `migrations/` output of `pnpm drizzle-kit generate`.
 - Migrations are applied manually (`pnpm drizzle-kit migrate`), not by CI. Make each migration backward-compatible with the previous release (add before you remove; no drops or renames in the same release as the code change), because the old code keeps running until the new deploy finishes.
+- Dependabot (`.github/dependabot.yml`) opens weekly PRs for npm dependencies and GitHub Actions versions, grouping minor and patch bumps. Its PRs go through the same required CI check.
 - CI uses placeholder env values because `lib/env.ts` requires every variable at import time. If you add a required variable there, add a placeholder to the workflow's `env` block too.
 
 ## Auth Guidance
