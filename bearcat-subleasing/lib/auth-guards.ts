@@ -1,7 +1,7 @@
 import { headers } from "next/headers";
 
 import { auth } from "@/lib/auth";
-import { devEnv } from "@/lib/env";
+import { ADMIN_ROLE } from "@/types/user";
 
 type Session = NonNullable<Awaited<ReturnType<typeof auth.api.getSession>>>;
 type SessionUser = Session["user"];
@@ -44,6 +44,6 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
 function withAdminStatus(user: SessionUser): CurrentUser {
 	return {
 		...user,
-		isAdmin: devEnv.DEV_ADMIN_USER_IDS.includes(user.id),
+		isAdmin: user.role === ADMIN_ROLE,
 	};
 }

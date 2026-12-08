@@ -5,11 +5,22 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 
 import { sendEmail } from "@/lib/email";
+import { DEFAULT_USER_ROLE } from "@/types/user";
 
 export const auth = betterAuth({
     database: drizzleAdapter(db, {
         provider: "pg", // or "mysql", "sqlite"
     }),
+	user: {
+		additionalFields: {
+			// input: false keeps role server-owned, so sign-up and updateUser can never set it.
+			role: {
+				type: "string",
+				defaultValue: DEFAULT_USER_ROLE,
+				input: false,
+			},
+		},
+	},
 	emailAndPassword: {
 		enabled: true,
 		requireEmailVerification: true,

@@ -1,3 +1,8 @@
+export type UserRole = 'user' | 'admin'
+
+export const DEFAULT_USER_ROLE: UserRole = 'user'
+export const ADMIN_ROLE: UserRole = 'admin'
+
 export type PreferredContactMethod = 'email' | 'phone'
 
 export const PREFERRED_CONTACT_METHOD_LABELS: Record<PreferredContactMethod, string> = {

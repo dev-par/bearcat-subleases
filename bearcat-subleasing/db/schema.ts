@@ -1,5 +1,5 @@
-import { varchar, pgTable, uuid, boolean, smallint, timestamp, integer, date, pgEnum, text, index } from 'drizzle-orm/pg-core';
-import { relations } from 'drizzle-orm'
+import { varchar, pgTable, uuid, boolean, smallint, timestamp, integer, date, pgEnum, text, index, check } from 'drizzle-orm/pg-core';
+import { relations, sql } from 'drizzle-orm'
 
 export const preferredContactMethodEnum = pgEnum('preferred_contact_method', ['email', 'phone'])
 
@@ -13,12 +13,14 @@ export const user = pgTable("user", {
   preferredContactMethod: preferredContactMethodEnum("preferred_contact_method")
     .default('email')
     .notNull(),
+  // text + CHECK (not a pg enum) so Better Auth's admin plugin can adopt this column later.
+  role: text("role").default('user').notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at")
     .defaultNow()
     .$onUpdate(() => new Date())
     .notNull(),
-});
+}, (table) => [check("user_role_check", sql`${table.role} in ('user', 'admin')`)]);
 
 export const session = pgTable(
   "session",
